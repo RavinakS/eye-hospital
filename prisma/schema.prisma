@@ -50,6 +50,7 @@ enum VisitStage {
 
 enum BillStatus {
   DRAFT
+  SAVED
   FINAL
   CANCELLED
 }
@@ -78,9 +79,11 @@ model User {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
-  auditLogs      AuditLog[]
-  assignedVisits Visit[]    @relation("VisitDoctor")
-  signedVisits   Visit[]    @relation("VisitSigningDoctor")
+  auditLogs         AuditLog[]
+  assignedVisits    Visit[]          @relation("VisitDoctor")
+  signedVisits      Visit[]          @relation("VisitSigningDoctor")
+  surgeryBookings   SurgeryBooking[] @relation("SurgerySurgeon")
+  discountApprovals SurgeryBooking[] @relation("SurgeryDiscountApprover")
 }
 
 model Patient {
@@ -394,36 +397,57 @@ model SurgeryAdvice {
 }
 
 model SurgeryBooking {
-  id               String         @id @default(cuid())
-  adviceId         String         @unique
-  advice           SurgeryAdvice  @relation(fields: [adviceId], references: [id])
-  visitId          String
-  visit            Visit          @relation(fields: [visitId], references: [id])
-  surgeryPackageId String
-  surgeryPackage   SurgeryPackage @relation(fields: [surgeryPackageId], references: [id])
-  theatreId        String
-  theatre          Theatre        @relation(fields: [theatreId], references: [id])
-  date             DateTime       @db.Date
-  slot             String
-  status           String         @default("BOOKED")
-  deletedAt        DateTime?
-  createdAt        DateTime       @default(now())
-
-  @@unique([theatreId, date, slot])
+  id                     String         @id @default(cuid())
+  adviceId               String         @unique
+  advice                 SurgeryAdvice  @relation(fields: [adviceId], references: [id])
+  visitId                String
+  visit                  Visit          @relation(fields: [visitId], references: [id])
+  surgeryPackageId       String
+  surgeryPackage         SurgeryPackage @relation(fields: [surgeryPackageId], references: [id])
+  theatreId              String
+  theatre                Theatre        @relation(fields: [theatreId], references: [id])
+  date                   DateTime       @db.Date
+  slot                   String
+  status                 String         @default("PENDING")
+  surgeonId              String?
+  surgeon                User?          @relation("SurgerySurgeon", fields: [surgeonId], references: [id])
+  operationType          String?
+  anaesthesiaType        String?
+  eye                    EyeValue?
+  bedCategory            BedCategory?
+  payor                  Payor?
+  clinicalNotes          String?
+  followUpDate           DateTime?      @db.Date
+  reason                 String?
+  discountPct            Int            @default(0)
+  discountApproved       Boolean        @default(false)
+  discountApprovedById   String?
+  discountApprovedBy     User?          @relation("SurgeryDiscountApprover", fields: [discountApprovedById], references: [id])
+  discountApprovedAt     DateTime?
+  discountApprovalReason String?
+  packageSnapshotPaise   Int            @default(0)
+  serviceSnapshotPaise   Int            @default(0)
+  subtotalSnapshotPaise  Int            @default(0)
+  discountSnapshotPaise  Int            @default(0)
+  estimateSnapshotPaise  Int            @default(0)
+  deletedAt              DateTime?
+  createdAt              DateTime       @default(now())
 }
 
 model AdvanceReceipt {
-  id            String      @id @default(cuid())
+  id            String              @id @default(cuid())
   visitId       String?
-  visit         Visit?      @relation(fields: [visitId], references: [id])
-  receiptNumber String?     @unique
+  visit         Visit?              @relation(fields: [visitId], references: [id])
+  receiptNumber String?             @unique
   patientName   String
   amountPaise   Int
+  balancePaise  Int                 @default(0)
   payor         Payor
   mode          PaymentMode
-  status        String      @default("RECEIVED")
+  status        String              @default("AVAILABLE")
   deletedAt     DateTime?
-  createdAt     DateTime    @default(now())
+  createdAt     DateTime            @default(now())
+  adjustments   AdvanceAdjustment[]
 }
 
 model Bill {
@@ -440,26 +464,30 @@ model Bill {
   createdAt     DateTime   @default(now())
   finalizedAt   DateTime?
 
-  lines    BillLine[]
-  payments Payment[]
+  lines              BillLine[]
+  payments           Payment[]
+  advanceAdjustments AdvanceAdjustment[]
 }
 
 model BillLine {
-  id                String          @id @default(cuid())
-  billId            String
-  bill              Bill            @relation(fields: [billId], references: [id])
-  serviceId         String?
-  service           Service?        @relation(fields: [serviceId], references: [id])
-  surgeryPackageId  String?
-  surgeryPackage    SurgeryPackage? @relation(fields: [surgeryPackageId], references: [id])
-  description       String
-  eye               EyeValue?
-  quantity          Int             @default(1)
-  snapshotUnitPaise Int
-  discountPct       Int             @default(0)
-  lineTotalPaise    Int
-  deletedAt         DateTime?
-  createdAt         DateTime        @default(now())
+  id                   String          @id @default(cuid())
+  billId               String
+  bill                 Bill            @relation(fields: [billId], references: [id])
+  serviceId            String?
+  service              Service?        @relation(fields: [serviceId], references: [id])
+  surgeryPackageId     String?
+  surgeryPackage       SurgeryPackage? @relation(fields: [surgeryPackageId], references: [id])
+  description          String
+  eye                  EyeValue?
+  quantity             Int             @default(1)
+  snapshotUnitPaise    Int
+  discountPct          Int             @default(0)
+  lineTotalPaise       Int
+  investigationOrderId String?
+  surgeryBookingId     String?
+  billedAt             DateTime?
+  deletedAt            DateTime?
+  createdAt            DateTime        @default(now())
 }
 
 model Payment {
@@ -469,6 +497,7 @@ model Payment {
   amountPaise Int
   mode        PaymentMode
   reference   String?
+  cardUsed    Boolean     @default(false)
   receivedAt  DateTime    @default(now())
   deletedAt   DateTime?
 }
@@ -498,4 +527,26 @@ model LookupValue {
   deletedAt DateTime?
 
   @@unique([type, code])
+}
+
+model BillingSequence {
+  id         String   @id
+  lastNumber Int      @default(0)
+  updatedAt  DateTime @updatedAt
+}
+
+model AdvanceSequence {
+  id         String   @id
+  lastNumber Int      @default(0)
+  updatedAt  DateTime @updatedAt
+}
+
+model AdvanceAdjustment {
+  id               String         @id @default(cuid())
+  advanceReceiptId String
+  advanceReceipt   AdvanceReceipt @relation(fields: [advanceReceiptId], references: [id])
+  billId           String
+  bill             Bill           @relation(fields: [billId], references: [id])
+  amountPaise      Int
+  createdAt        DateTime       @default(now())
 }

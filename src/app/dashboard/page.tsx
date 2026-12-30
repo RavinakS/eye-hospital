@@ -42,10 +42,10 @@ export default async function DashboardPage() {
               <span className="block rounded-lg px-3 py-2 text-slate-500">Clinical queue</span>
             )}
             {["COUNSELOR", "DOCTOR", "ADMIN"].includes(session.role) && (
-              <span className="block rounded-lg px-3 py-2 text-slate-500">Surgery</span>
+              <a href="/counselor" className="block rounded-lg px-3 py-2 text-slate-700 hover:bg-slate-50">Surgery counseling</a>
             )}
             {["BILLING", "ADMIN"].includes(session.role) && (
-              <span className="block rounded-lg px-3 py-2 text-slate-500">Billing</span>
+              <a href="/billing" className="block rounded-lg px-3 py-2 text-slate-700 hover:bg-slate-50">Billing</a>
             )}
           </nav>
         </aside>
