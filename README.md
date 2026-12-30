@@ -1,36 +1,67 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Eye Hospital EMR
 
-## Getting Started
+Illustrative Eye Hospital EMR built with Next.js App Router, TypeScript, Tailwind CSS, PostgreSQL, Prisma, Zod, and React Hook Form.
 
-First, run the development server:
+The supplied `eye-emr-seed.json` is demo master data only. It is not official clinical or pricing data.
 
-```bash
+## Requirements
+
+- Node.js 20 or newer
+- PostgreSQL 15 or newer
+
+## Setup
+
+```powers
+Copy-Item .env.example .env
+npm install
+npm run db:generate
+npm run db:migrate
+npm run db:seed
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open `http://localhost:3000`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Environment
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- `DATABASE_URL`: PostgreSQL connection string
+- `AUTH_SECRET`: random secret of at least 32 characters
+- `DEMO_PASSWORD`: optional password used by seed-created demo users
 
-## Learn More
+If `DEMO_PASSWORD` is omitted, the seed script generates a random password and prints it once. Set it explicitly for reproducible local credentials. The password is bcrypt-hashed before storage.
 
-To learn more about Next.js, take a look at the following resources:
+## Demo users
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The seed creates:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- `frontdesk@demo.local`
+- `optometrist@demo.local`
+- `doctor@demo.local`
+- `counselor@demo.local`
+- `billing@demo.local`
+- `admin@demo.local`
 
-## Deploy on Vercel
+Use the password printed by `npm run db:seed`, or set `DEMO_PASSWORD` before seeding. Existing users keep their existing password hash when seed reruns.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Commands
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```powers
+npm run dev
+npm run build
+npm run lint
+npm run db:generate
+npm run db:migrate
+npm run db:seed
+npm run db:studio
+```
+
+## API foundation
+
+- `GET /api/health`
+- `POST /api/auth/login`
+- `POST /api/auth/logout`
+- `GET /api/auth/me`
+- `GET|POST /api/patients`
+- `GET|POST /api/visits`
+
+Protected APIs require the HTTP-only session cookie and enforce role allowlists in server code.

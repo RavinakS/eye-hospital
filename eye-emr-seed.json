@@ -1,0 +1,384 @@
+{
+  "meta": {
+    "name": "Techdome Eye EMR demo seed",
+    "version": 1,
+    "note": "Illustrative demo data for local development only. Not official hospital pricing or clinical guidance."
+  },
+  "configuration": {
+    "currency": "INR",
+    "moneyStorageUnit": "PAISE",
+    "eyeValues": [
+      "RE",
+      "LE",
+      "BE"
+    ],
+    "eyeSites": [
+      "RE",
+      "LE",
+      "BE",
+      "RE>LE",
+      "LE>RE",
+      "NA"
+    ],
+    "bedCategories": [
+      "GENERAL",
+      "SEMI_PRIVATE",
+      "PRIVATE",
+      "SEMI_DELUXE",
+      "DELUXE"
+    ],
+    "visitQueue": [
+      "OPTOM",
+      "DOCTOR",
+      "COUNSELOR",
+      "BILLING",
+      "DONE"
+    ],
+    "billSeries": "OP/26-27",
+    "advanceSeries": "AR/26-27",
+    "maxDiscountPercentDefault": 10
+  },
+  "complaints": [
+    {
+      "code": "BLURRED_VISION",
+      "name": "Blurred vision",
+      "active": true
+    },
+    {
+      "code": "EYE_PAIN",
+      "name": "Eye pain",
+      "active": true
+    },
+    {
+      "code": "REDNESS",
+      "name": "Redness",
+      "active": true
+    },
+    {
+      "code": "WATERING",
+      "name": "Watering",
+      "active": true
+    },
+    {
+      "code": "HEADACHE",
+      "name": "Headache",
+      "active": true
+    },
+    {
+      "code": "ITCHING",
+      "name": "Itching",
+      "active": true
+    },
+    {
+      "code": "ROUTINE_CHECKUP",
+      "name": "Routine eye check-up",
+      "active": true
+    }
+  ],
+  "medicines": [
+    {
+      "code": "MED001",
+      "name": "Moxifloxacin 0.5% eye drops",
+      "salt": "Moxifloxacin",
+      "form": "EYE_DROPS",
+      "strength": "0.5%",
+      "active": true
+    },
+    {
+      "code": "MED002",
+      "name": "Ciprofloxacin 0.3% eye drops",
+      "salt": "Ciprofloxacin",
+      "form": "EYE_DROPS",
+      "strength": "0.3%",
+      "active": true
+    },
+    {
+      "code": "MED003",
+      "name": "Carboxymethylcellulose eye drops",
+      "salt": "Carboxymethylcellulose",
+      "form": "EYE_DROPS",
+      "strength": "0.5%",
+      "active": true
+    },
+    {
+      "code": "MED004",
+      "name": "Timolol eye drops",
+      "salt": "Timolol",
+      "form": "EYE_DROPS",
+      "strength": "0.5%",
+      "active": true
+    },
+    {
+      "code": "MED005",
+      "name": "Paracetamol tablets",
+      "salt": "Paracetamol",
+      "form": "TABLET",
+      "strength": "500 mg",
+      "active": true
+    }
+  ],
+  "services": [
+    {
+      "code": "CONSULT",
+      "name": "Ophthalmologist consultation",
+      "department": "OPHTHALMOLOGY",
+      "category": "CONSULTATION",
+      "type": "OPD",
+      "eyeRelated": false,
+      "rateEditable": true,
+      "active": true,
+      "maxDiscountPct": 10
+    },
+    {
+      "code": "OCT",
+      "name": "OCT scan",
+      "department": "DIAGNOSTICS",
+      "category": "INVESTIGATION",
+      "type": "OPD",
+      "eyeRelated": true,
+      "rateEditable": true,
+      "active": true,
+      "maxDiscountPct": 10
+    },
+    {
+      "code": "VISUAL_FIELD",
+      "name": "Visual field test",
+      "department": "DIAGNOSTICS",
+      "category": "INVESTIGATION",
+      "type": "OPD",
+      "eyeRelated": true,
+      "rateEditable": true,
+      "active": true,
+      "maxDiscountPct": 10
+    },
+    {
+      "code": "A_SCAN",
+      "name": "A-scan biometry",
+      "department": "DIAGNOSTICS",
+      "category": "INVESTIGATION",
+      "type": "OPD",
+      "eyeRelated": true,
+      "rateEditable": true,
+      "active": true,
+      "maxDiscountPct": 10
+    },
+    {
+      "code": "B_SCAN",
+      "name": "B-scan ultrasonography",
+      "department": "DIAGNOSTICS",
+      "category": "INVESTIGATION",
+      "type": "OPD",
+      "eyeRelated": true,
+      "rateEditable": true,
+      "active": true,
+      "maxDiscountPct": 10
+    },
+    {
+      "code": "DRESSING",
+      "name": "Eye dressing",
+      "department": "PROCEDURE",
+      "category": "PROCEDURE",
+      "type": "OPD",
+      "eyeRelated": true,
+      "rateEditable": true,
+      "active": true,
+      "maxDiscountPct": 10
+    }
+  ],
+  "rateLists": [
+    {
+      "serviceCode": "CONSULT",
+      "bedCategory": "GENERAL",
+      "branch": "MAIN",
+      "amountPaise": 50000
+    },
+    {
+      "serviceCode": "OCT",
+      "bedCategory": "GENERAL",
+      "branch": "MAIN",
+      "amountPaise": 250000
+    },
+    {
+      "serviceCode": "VISUAL_FIELD",
+      "bedCategory": "GENERAL",
+      "branch": "MAIN",
+      "amountPaise": 180000
+    },
+    {
+      "serviceCode": "A_SCAN",
+      "bedCategory": "GENERAL",
+      "branch": "MAIN",
+      "amountPaise": 120000
+    },
+    {
+      "serviceCode": "B_SCAN",
+      "bedCategory": "GENERAL",
+      "branch": "MAIN",
+      "amountPaise": 150000
+    },
+    {
+      "serviceCode": "DRESSING",
+      "bedCategory": "GENERAL",
+      "branch": "MAIN",
+      "amountPaise": 80000
+    },
+    {
+      "serviceCode": "CONSULT",
+      "bedCategory": "PRIVATE",
+      "branch": "MAIN",
+      "amountPaise": 80000
+    },
+    {
+      "serviceCode": "OCT",
+      "bedCategory": "PRIVATE",
+      "branch": "MAIN",
+      "amountPaise": 300000
+    },
+    {
+      "serviceCode": "VISUAL_FIELD",
+      "bedCategory": "PRIVATE",
+      "branch": "MAIN",
+      "amountPaise": 220000
+    },
+    {
+      "serviceCode": "A_SCAN",
+      "bedCategory": "PRIVATE",
+      "branch": "MAIN",
+      "amountPaise": 150000
+    },
+    {
+      "serviceCode": "B_SCAN",
+      "bedCategory": "PRIVATE",
+      "branch": "MAIN",
+      "amountPaise": 180000
+    },
+    {
+      "serviceCode": "DRESSING",
+      "bedCategory": "PRIVATE",
+      "branch": "MAIN",
+      "amountPaise": 100000
+    }
+  ],
+  "surgeryPackages": [
+    {
+      "code": "MICS",
+      "name": "Micro-incision cataract surgery",
+      "operationType": "CATARACT",
+      "eyeRelated": true,
+      "active": true,
+      "rates": [
+        {
+          "bedCategory": "GENERAL",
+          "amountPaise": 3500000
+        },
+        {
+          "bedCategory": "SEMI_PRIVATE",
+          "amountPaise": 4100000
+        },
+        {
+          "bedCategory": "PRIVATE",
+          "amountPaise": 4800000
+        },
+        {
+          "bedCategory": "SEMI_DELUXE",
+          "amountPaise": 5400000
+        },
+        {
+          "bedCategory": "DELUXE",
+          "amountPaise": 6200000
+        }
+      ],
+      "maxDiscountPct": 10
+    },
+    {
+      "code": "PHACO",
+      "name": "Phacoemulsification cataract surgery",
+      "operationType": "CATARACT",
+      "eyeRelated": true,
+      "active": true,
+      "rates": [
+        {
+          "bedCategory": "GENERAL",
+          "amountPaise": 4200000
+        },
+        {
+          "bedCategory": "SEMI_PRIVATE",
+          "amountPaise": 4700000
+        },
+        {
+          "bedCategory": "PRIVATE",
+          "amountPaise": 5500000
+        },
+        {
+          "bedCategory": "SEMI_DELUXE",
+          "amountPaise": 6200000
+        },
+        {
+          "bedCategory": "DELUXE",
+          "amountPaise": 7000000
+        }
+      ],
+      "maxDiscountPct": 10
+    }
+  ],
+  "theatres": [
+    {
+      "code": "OT1",
+      "name": "Main Operation Theatre",
+      "active": true
+    },
+    {
+      "code": "OT2",
+      "name": "Day-care Operation Theatre",
+      "active": true
+    }
+  ],
+  "anaesthesiaTypes": [
+    "TOPICAL",
+    "LOCAL",
+    "GENERAL"
+  ],
+  "payors": [
+    "SELF",
+    "INSURANCE",
+    "CORPORATE"
+  ],
+  "paymentModes": [
+    "CASH",
+    "UPI",
+    "CARD",
+    "BANK_TRANSFER"
+  ],
+  "demoUsers": [
+    {
+      "email": "frontdesk@demo.local",
+      "name": "Front Desk Demo",
+      "role": "FRONT_OFFICE"
+    },
+    {
+      "email": "optometrist@demo.local",
+      "name": "Optometrist Demo",
+      "role": "OPTOMETRIST"
+    },
+    {
+      "email": "doctor@demo.local",
+      "name": "Doctor Demo",
+      "role": "DOCTOR"
+    },
+    {
+      "email": "counselor@demo.local",
+      "name": "Counselor Demo",
+      "role": "COUNSELOR"
+    },
+    {
+      "email": "billing@demo.local",
+      "name": "Billing Demo",
+      "role": "BILLING"
+    },
+    {
+      "email": "admin@demo.local",
+      "name": "Admin Demo",
+      "role": "ADMIN"
+    }
+  ]
+}

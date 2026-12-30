@@ -1,0 +1,429 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  FRONT_OFFICE
+  OPTOMETRIST
+  DOCTOR
+  COUNSELOR
+  BILLING
+  ADMIN
+}
+
+enum EyeValue {
+  RE
+  LE
+  BE
+}
+
+enum EyeSite {
+  RE
+  LE
+  BE
+  RE_GT_LE
+  LE_GT_RE
+  NA
+}
+
+enum BedCategory {
+  GENERAL
+  SEMI_PRIVATE
+  PRIVATE
+  SEMI_DELUXE
+  DELUXE
+}
+
+enum VisitStage {
+  OPTOM
+  DOCTOR
+  COUNSELOR
+  BILLING
+  DONE
+}
+
+enum BillStatus {
+  DRAFT
+  FINAL
+  CANCELLED
+}
+
+enum PaymentMode {
+  CASH
+  UPI
+  CARD
+  BANK_TRANSFER
+}
+
+enum Payor {
+  SELF
+  INSURANCE
+  CORPORATE
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String
+  passwordHash String
+  role         Role
+  active       Boolean   @default(true)
+  deletedAt    DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  auditLogs AuditLog[]
+}
+
+model Patient {
+  id            String    @id @default(cuid())
+  mrn           String    @unique
+  uhid          String    @unique
+  firstName     String
+  lastName      String?
+  dob           DateTime?
+  age           Int?
+  sex           String?
+  phone         String
+  email         String?
+  address       String?
+  city          String?
+  bloodGroup    String?
+  allergiesText String?
+  deletedAt     DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  visits    Visit[]
+  allergies Allergy[]
+}
+
+model Visit {
+  id             String     @id @default(cuid())
+  patientId      String
+  patient        Patient    @relation(fields: [patientId], references: [id])
+  visitDate      DateTime   @db.Date
+  tokenNumber    Int
+  stage          VisitStage @default(OPTOM)
+  chiefComplaint String?
+  deletedAt      DateTime?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  complaints      VisitComplaint[]
+  optometry       OptometryReading[]
+  prescriptions   Prescription[]
+  diagnoses       Diagnosis[]
+  investigations  InvestigationOrder[]
+  surgeryAdvice   SurgeryAdvice[]
+  surgeryBookings SurgeryBooking[]
+  advances        AdvanceReceipt[]
+  bills           Bill[]
+
+  @@unique([patientId, visitDate])
+  @@unique([visitDate, tokenNumber])
+  @@index([stage, visitDate])
+}
+
+model Complaint {
+  id        String    @id @default(cuid())
+  code      String    @unique
+  name      String
+  active    Boolean   @default(true)
+  deletedAt DateTime?
+
+  visits VisitComplaint[]
+}
+
+model VisitComplaint {
+  visitId     String
+  visit       Visit     @relation(fields: [visitId], references: [id])
+  complaintId String
+  complaint   Complaint @relation(fields: [complaintId], references: [id])
+
+  @@id([visitId, complaintId])
+}
+
+model Allergy {
+  id        String    @id @default(cuid())
+  patientId String
+  patient   Patient   @relation(fields: [patientId], references: [id])
+  name      String
+  severity  String?
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+}
+
+model OptometryReading {
+  id        String   @id @default(cuid())
+  visitId   String
+  visit     Visit    @relation(fields: [visitId], references: [id])
+  eye       EyeValue
+  sph       String?
+  cyl       String?
+  axis      Int?
+  add       String?
+  va        String?
+  iop       String?
+  notes     String?
+  createdAt DateTime @default(now())
+
+  @@unique([visitId, eye])
+}
+
+model Medicine {
+  id        String    @id @default(cuid())
+  code      String    @unique
+  name      String
+  salt      String?
+  form      String
+  strength  String?
+  active    Boolean   @default(true)
+  deletedAt DateTime?
+
+  prescriptionLines PrescriptionLine[]
+}
+
+model Prescription {
+  id        String    @id @default(cuid())
+  visitId   String
+  visit     Visit     @relation(fields: [visitId], references: [id])
+  eye       EyeValue
+  notes     String?
+  signedAt  DateTime?
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  lines PrescriptionLine[]
+}
+
+model PrescriptionLine {
+  id             String       @id @default(cuid())
+  prescriptionId String
+  prescription   Prescription @relation(fields: [prescriptionId], references: [id])
+  medicineId     String
+  medicine       Medicine     @relation(fields: [medicineId], references: [id])
+  dosage         String?
+  frequency      String?
+  duration       String?
+  instructions   String?
+}
+
+model Diagnosis {
+  id        String    @id @default(cuid())
+  visitId   String
+  visit     Visit     @relation(fields: [visitId], references: [id])
+  eye       EyeSite
+  name      String
+  icdCode   String?
+  primary   Boolean   @default(false)
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+}
+
+model InvestigationOrder {
+  id        String    @id @default(cuid())
+  visitId   String
+  visit     Visit     @relation(fields: [visitId], references: [id])
+  serviceId String
+  service   Service   @relation(fields: [serviceId], references: [id])
+  eye       EyeValue
+  status    String    @default("ORDERED")
+  result    String?
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+}
+
+model Service {
+  id             String    @id @default(cuid())
+  code           String    @unique
+  name           String
+  department     String
+  category       String
+  type           String
+  eyeRelated     Boolean   @default(false)
+  rateEditable   Boolean   @default(true)
+  maxDiscountPct Int       @default(10)
+  active         Boolean   @default(true)
+  deletedAt      DateTime?
+
+  rates               ServiceRate[]
+  investigationOrders InvestigationOrder[]
+  billLines           BillLine[]
+}
+
+model ServiceRate {
+  id          String      @id @default(cuid())
+  serviceId   String
+  service     Service     @relation(fields: [serviceId], references: [id])
+  bedCategory BedCategory
+  branch      String      @default("MAIN")
+  amountPaise Int
+
+  @@unique([serviceId, bedCategory, branch])
+}
+
+model SurgeryPackage {
+  id             String    @id @default(cuid())
+  code           String    @unique
+  name           String
+  operationType  String
+  eyeRelated     Boolean   @default(true)
+  maxDiscountPct Int       @default(10)
+  active         Boolean   @default(true)
+  deletedAt      DateTime?
+
+  rates     SurgeryPackageRate[]
+  advice    SurgeryAdvice[]
+  bookings  SurgeryBooking[]
+  billLines BillLine[]
+}
+
+model SurgeryPackageRate {
+  id               String         @id @default(cuid())
+  surgeryPackageId String
+  surgeryPackage   SurgeryPackage @relation(fields: [surgeryPackageId], references: [id])
+  bedCategory      BedCategory
+  amountPaise      Int
+
+  @@unique([surgeryPackageId, bedCategory])
+}
+
+model Theatre {
+  id        String    @id @default(cuid())
+  code      String    @unique
+  name      String
+  active    Boolean   @default(true)
+  deletedAt DateTime?
+
+  bookings SurgeryBooking[]
+}
+
+model SurgeryAdvice {
+  id               String         @id @default(cuid())
+  visitId          String
+  visit            Visit          @relation(fields: [visitId], references: [id])
+  surgeryPackageId String
+  surgeryPackage   SurgeryPackage @relation(fields: [surgeryPackageId], references: [id])
+  eye              EyeValue
+  anaesthesiaType  String
+  payor            Payor
+  bedCategory      BedCategory
+  notes            String?
+  deletedAt        DateTime?
+  createdAt        DateTime       @default(now())
+
+  booking SurgeryBooking?
+}
+
+model SurgeryBooking {
+  id               String         @id @default(cuid())
+  adviceId         String         @unique
+  advice           SurgeryAdvice  @relation(fields: [adviceId], references: [id])
+  visitId          String
+  visit            Visit          @relation(fields: [visitId], references: [id])
+  surgeryPackageId String
+  surgeryPackage   SurgeryPackage @relation(fields: [surgeryPackageId], references: [id])
+  theatreId        String
+  theatre          Theatre        @relation(fields: [theatreId], references: [id])
+  date             DateTime       @db.Date
+  slot             String
+  status           String         @default("BOOKED")
+  deletedAt        DateTime?
+  createdAt        DateTime       @default(now())
+
+  @@unique([theatreId, date, slot])
+}
+
+model AdvanceReceipt {
+  id            String      @id @default(cuid())
+  visitId       String?
+  visit         Visit?      @relation(fields: [visitId], references: [id])
+  receiptNumber String?     @unique
+  patientName   String
+  amountPaise   Int
+  payor         Payor
+  mode          PaymentMode
+  status        String      @default("RECEIVED")
+  deletedAt     DateTime?
+  createdAt     DateTime    @default(now())
+}
+
+model Bill {
+  id            String     @id @default(cuid())
+  visitId       String
+  visit         Visit      @relation(fields: [visitId], references: [id])
+  billNumber    String?    @unique
+  status        BillStatus @default(DRAFT)
+  subtotalPaise Int        @default(0)
+  discountPaise Int        @default(0)
+  taxPaise      Int        @default(0)
+  totalPaise    Int        @default(0)
+  deletedAt     DateTime?
+  createdAt     DateTime   @default(now())
+  finalizedAt   DateTime?
+
+  lines    BillLine[]
+  payments Payment[]
+}
+
+model BillLine {
+  id                String          @id @default(cuid())
+  billId            String
+  bill              Bill            @relation(fields: [billId], references: [id])
+  serviceId         String?
+  service           Service?        @relation(fields: [serviceId], references: [id])
+  surgeryPackageId  String?
+  surgeryPackage    SurgeryPackage? @relation(fields: [surgeryPackageId], references: [id])
+  description       String
+  eye               EyeValue?
+  quantity          Int             @default(1)
+  snapshotUnitPaise Int
+  discountPct       Int             @default(0)
+  lineTotalPaise    Int
+  deletedAt         DateTime?
+  createdAt         DateTime        @default(now())
+}
+
+model Payment {
+  id          String      @id @default(cuid())
+  billId      String
+  bill        Bill        @relation(fields: [billId], references: [id])
+  amountPaise Int
+  mode        PaymentMode
+  reference   String?
+  receivedAt  DateTime    @default(now())
+  deletedAt   DateTime?
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id])
+  action     String
+  entityType String
+  entityId   String
+  before     Json?
+  after      Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
+
+model LookupValue {
+  id        String    @id @default(cuid())
+  type      String
+  code      String
+  name      String
+  active    Boolean   @default(true)
+  deletedAt DateTime?
+
+  @@unique([type, code])
+}
