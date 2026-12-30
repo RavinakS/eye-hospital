@@ -28,7 +28,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid patient details", issues: parsed.error.flatten() }, { status: 400 });
   }
 
-  const uhid = await nextMrn();
   const firstNameMatches = await prisma.patient.findMany({
     where: {
       deletedAt: null,
@@ -48,25 +47,36 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const mrn = uhid;
-  const patient = await prisma.$transaction(async (tx) => {
-    return tx.patient.create({
-      data: {
-        mrn,
-        uhid,
-        firstName: parsed.data.firstName,
-        lastName: parsed.data.lastName,
-        dob: parsed.data.dob ? new Date(`${parsed.data.dob}T00:00:00.000Z`) : null,
-        age: parsed.data.age,
-        sex: parsed.data.gender || parsed.data.sex,
-        phone: parsed.data.mobile,
-        email: parsed.data.email || null,
-        address: parsed.data.address,
-        city: parsed.data.city,
-        bloodGroup: parsed.data.bloodGroup,
-      },
-    });
-  });
+  let patient;
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const uhid = await nextMrn();
+    try {
+      patient = await prisma.$transaction(async (tx) => {
+        return tx.patient.create({
+          data: {
+            mrn: uhid,
+            uhid,
+            firstName: parsed.data.firstName,
+            lastName: parsed.data.lastName,
+            dob: parsed.data.dob ? new Date(`${parsed.data.dob}T00:00:00.000Z`) : null,
+            age: parsed.data.age,
+            sex: parsed.data.gender || parsed.data.sex,
+            phone: parsed.data.mobile,
+            email: parsed.data.email || null,
+            address: parsed.data.address,
+            city: parsed.data.city,
+            bloodGroup: parsed.data.bloodGroup,
+          },
+        });
+      });
+      break;
+    } catch (error: any) {
+      if (error?.code !== "P2002") throw error;
+    }
+  }
+  if (!patient) {
+    return NextResponse.json({ error: "UHID_ALLOCATION_FAILED" }, { status: 409 });
+  }
   await prisma.auditLog.create({
     data: {
       actorId: session.id,

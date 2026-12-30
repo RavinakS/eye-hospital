@@ -67,19 +67,22 @@ export async function POST(request: NextRequest) {
       if (advanceAdjustment && parsed.data.advanceReceiptId) {
         const advance = await tx.advanceReceipt.findUnique({ where: { id: parsed.data.advanceReceiptId } });
         if (!advance) throw new Error("ADVANCE_NOT_FOUND");
-        const balance = advance.balancePaise - advanceAdjustment;
+        const updatedRows = await tx.$executeRaw`
+          UPDATE "AdvanceReceipt"
+          SET "balancePaise" = "balancePaise" - ${advanceAdjustment},
+              "status" = CASE
+                WHEN "balancePaise" - ${advanceAdjustment} = 0 THEN 'USED'
+                ELSE 'PARTIALLY_USED'
+              END
+          WHERE "id" = ${advance.id}
+            AND "balancePaise" >= ${advanceAdjustment}
+        `;
+        if (updatedRows !== 1) throw new Error("ADVANCE_INSUFFICIENT_BALANCE");
         await tx.advanceAdjustment.create({
           data: {
             advanceReceiptId: advance.id,
             billId: bill.id,
             amountPaise: advanceAdjustment,
-          },
-        });
-        await tx.advanceReceipt.update({
-          where: { id: advance.id },
-          data: {
-            balancePaise: balance,
-            status: balance === 0 ? "USED" : "PARTIALLY_USED",
           },
         });
       }

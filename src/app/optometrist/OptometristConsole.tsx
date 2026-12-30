@@ -87,7 +87,7 @@ export function OptometristConsole() {
     });
     setAllergies({
       nkda: exam?.nkda ?? false,
-      allergies: exam?.allergies?.map((item: { medicineId: string | null; medicineName: string; medicineSalt: string | null; severity: string | null }) => ({
+      allergies: (exam?.allergies?.length ? exam.allergies : previous?.allergies)?.map((item: { medicineId: string | null; medicineName: string; medicineSalt: string | null; severity: string | null }) => ({
         medicineId: item.medicineId || undefined,
         medicineName: item.medicineName,
         medicineSalt: item.medicineSalt || undefined,

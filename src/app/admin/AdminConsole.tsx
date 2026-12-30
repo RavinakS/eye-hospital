@@ -9,6 +9,7 @@ export function AdminConsole() {
   const [services, setServices] = useState<any[]>([]);
   const [rates, setRates] = useState<any[]>([]);
   const [clinical, setClinical] = useState<any[]>([]);
+  const [clinicalForm, setClinicalForm] = useState({ code: "", name: "", extra: "" });
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [cache, setCache] = useState("");
@@ -97,6 +98,31 @@ export function AdminConsole() {
     } catch (caught) { setError(caught instanceof Error ? caught.message : "Could not update rate"); }
   }
 
+  async function createClinical() {
+    setError("");
+    setSuccess("");
+    try {
+      let data: any = { code: clinicalForm.code, name: clinicalForm.name, active: true };
+      if (tab === "medicines") data = { ...data, salt: clinicalForm.extra || undefined, form: "EYE_DROPS", strength: undefined };
+      else if (tab === "packages") data = { ...data, operationType: clinicalForm.extra || "OTHER", eyeRelated: true, maxDiscountPct: 10 };
+      else if (tab === "lookups") data = { type: clinicalForm.extra || "OTHER", code: clinicalForm.code, name: clinicalForm.name, active: true };
+      await postJson("/api/admin/clinical", "POST", { section: tab, data });
+      setSuccess("Clinical master record created");
+      setClinicalForm({ code: "", name: "", extra: "" });
+      await loadClinical(tab);
+    } catch (caught) { setError(caught instanceof Error ? caught.message : "Could not create clinical master"); }
+  }
+
+  async function deactivateClinical(item: any) {
+    setError("");
+    setSuccess("");
+    try {
+      await postJson(`/api/admin/clinical/${tab}/${item.id}`, "DELETE", {});
+      setSuccess("Clinical master record deactivated");
+      await loadClinical(tab);
+    } catch (caught) { setError(caught instanceof Error ? caught.message : "Could not deactivate clinical master"); }
+  }
+
   function switchTab(next: typeof tab) {
     setTab(next);
     setError("");
@@ -167,7 +193,13 @@ export function AdminConsole() {
         {["complaints","medicines","packages","lookups"].includes(tab) && (
           <section className="rounded-xl border border-slate-200 bg-white p-5">
             <h2 className="mb-3 font-bold capitalize">{tab}</h2>
-            <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b text-left"><th>Code</th><th>Name</th><th>Details</th><th>Status</th></tr></thead><tbody>{clinical.map((item) => <tr key={item.id} className="border-b"><td className="py-2">{item.code}</td><td>{item.name}</td><td>{item.salt || item.operationType || item.type || "-"}</td><td>{item.active ? "Active" : "Inactive"}</td></tr>)}</tbody></table></div>
+            <div className="mb-4 grid gap-2 md:grid-cols-[1fr_2fr_2fr_auto]">
+              <input value={clinicalForm.code} onChange={(event) => setClinicalForm({ ...clinicalForm, code: event.target.value })} placeholder="Code" className="rounded border border-slate-300 px-3 py-2" />
+              <input value={clinicalForm.name} onChange={(event) => setClinicalForm({ ...clinicalForm, name: event.target.value })} placeholder="Name" className="rounded border border-slate-300 px-3 py-2" />
+              <input value={clinicalForm.extra} onChange={(event) => setClinicalForm({ ...clinicalForm, extra: event.target.value })} placeholder={tab === "medicines" ? "Active salt" : tab === "packages" ? "Operation type" : tab === "lookups" ? "Lookup type" : "Optional detail"} className="rounded border border-slate-300 px-3 py-2" />
+              <button type="button" onClick={createClinical} className="rounded bg-cyan-700 px-3 py-2 text-sm font-semibold text-white">Create</button>
+            </div>
+            <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b text-left"><th>Code</th><th>Name</th><th>Details</th><th>Status</th></tr></thead><tbody>{clinical.map((item) => <tr key={item.id} className="border-b"><td className="py-2">{item.code}</td><td>{item.name}</td><td>{item.salt || item.operationType || item.type || "-"}</td><td>{item.active ? "Active" : "Inactive"}{item.active && <button type="button" onClick={() => deactivateClinical(item)} className="ml-2 text-red-600">Deactivate</button>}</td></tr>)}</tbody></table></div>
           </section>
         )}
       </div>

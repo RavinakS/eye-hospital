@@ -74,10 +74,16 @@ export async function POST(request: NextRequest) {
       } else if (section === "allergies") {
         const parsed = allergySchema.safeParse(body.payload);
         if (!parsed.success) return { validationError: parsed.error.flatten() };
+        const uniqueAllergies = new Map<string, (typeof parsed.data.allergies)[number]>();
+        for (const allergy of parsed.data.allergies) {
+          const key = allergy.medicineName.trim().replace(/\s+/g, " ").toLowerCase();
+          if (!uniqueAllergies.has(key)) uniqueAllergies.set(key, allergy);
+        }
+        const normalizedAllergies = [...uniqueAllergies.values()];
         await tx.optometryDrugAllergy.deleteMany({ where: { examinationId: examination.id } });
         if (!parsed.data.nkda) {
           await tx.optometryDrugAllergy.createMany({
-            data: parsed.data.allergies.map((item) => ({
+            data: normalizedAllergies.map((item) => ({
               examinationId: examination.id,
               medicineId: item.medicineId,
               medicineName: item.medicineName,

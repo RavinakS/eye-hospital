@@ -4,18 +4,26 @@ import { requireSession } from "@/server/auth/authorize";
 import { serviceRateSchema } from "@/server/validators/admin";
 import { requireAdminWrite } from "@/server/services/adminService";
 import { invalidateMasterCache } from "@/server/cache/masterCache";
+import { getCachedMaster, setCachedMaster } from "@/server/cache/masterCache";
 
 export async function GET(request: NextRequest) {
   try { await requireSession(["ADMIN"]); }
   catch (error) { return NextResponse.json({ error: String(error) }, { status: error instanceof Error && error.message === "FORBIDDEN" ? 403 : 401 }); }
   const serviceId = request.nextUrl.searchParams.get("serviceId");
-  const rates = await prisma.serviceRate.findMany({
-    where: serviceId ? { serviceId } : undefined,
-    include: { service: { select: { id: true, code: true, name: true, maxDiscountPct: true } } },
-    orderBy: [{ branch: "asc" }, { bedCategory: "asc" }],
-  });
+  const cacheKey = `admin:rates:${serviceId || "all"}`;
+  let rates = getCachedMaster<any[]>(cacheKey);
+  let cacheStatus = "HIT";
+  if (!rates) {
+    cacheStatus = "MISS";
+    rates = await prisma.serviceRate.findMany({
+      where: serviceId ? { serviceId } : undefined,
+      include: { service: { select: { id: true, code: true, name: true, maxDiscountPct: true } } },
+      orderBy: [{ branch: "asc" }, { bedCategory: "asc" }],
+    });
+    setCachedMaster(cacheKey, rates);
+  }
   const response = NextResponse.json({ rates });
-  response.headers.set("X-Cache", "MISS");
+  response.headers.set("X-Cache", cacheStatus);
   response.headers.set("Cache-Control", "private, no-store");
   return response;
 }

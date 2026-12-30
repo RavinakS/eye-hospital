@@ -8,7 +8,8 @@ export function todayVisitDate() {
 export async function createVisit(patientId: string, doctorId: string, chiefComplaint?: string, complaintIds?: string[]) {
   const visitDate = todayVisitDate();
 
-  return prisma.$transaction(async (tx) => {
+  try {
+    return await prisma.$transaction(async (tx) => {
     const existing = await tx.visit.findUnique({
       where: { patientId_visitDate: { patientId, visitDate } },
     });
@@ -31,5 +32,14 @@ export async function createVisit(patientId: string, doctorId: string, chiefComp
       include: { patient: true, complaints: { include: { complaint: true } } },
     });
     return { visit, created: true };
-  });
+    }, { maxWait: 10000, timeout: 15000 });
+  } catch (error: any) {
+    if (error?.code === "P2002") {
+      const existing = await prisma.visit.findUnique({
+        where: { patientId_visitDate: { patientId, visitDate } },
+      });
+      if (existing) return { visit: existing, created: false };
+    }
+    throw error;
+  }
 }

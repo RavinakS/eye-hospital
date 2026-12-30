@@ -25,8 +25,13 @@ export async function POST(request: NextRequest) {
   const eyeReadings = visit.optometry.filter((reading) => reading.eye === "RE" || reading.eye === "LE");
   const hasRe = eyeReadings.some((reading) => reading.eye === "RE");
   const hasLe = eyeReadings.some((reading) => reading.eye === "LE");
-  if (!hasRe || !hasLe) {
-    return NextResponse.json({ error: "Save distance and near vision readings for both RE and LE" }, { status: 400 });
+  const reReading = eyeReadings.find((reading) => reading.eye === "RE");
+  const leReading = eyeReadings.find((reading) => reading.eye === "LE");
+  if (!hasRe || !hasLe || !reReading?.bcvaDistance || !leReading?.bcvaDistance || !reReading.nearSph || !leReading.nearSph) {
+    return NextResponse.json({ error: "Save vision and near Glass Rx readings for both RE and LE" }, { status: 400 });
+  }
+  if (!visit.optometryExamination?.reIop || !visit.optometryExamination?.leIop || !visit.optometryExamination?.reCct || !visit.optometryExamination?.leCct) {
+    return NextResponse.json({ error: "Save RE and LE IOP and CCT readings" }, { status: 400 });
   }
 
   const result = await prisma.$transaction(async (tx) => {
