@@ -64,6 +64,12 @@ export default function LoginPage() {
         >
           {submitting ? "Signing in..." : "Sign in"}
         </button>
+        <p className="mt-5 text-center text-sm text-slate-600">
+          No account?{" "}
+          <a href="/signup" className="font-semibold text-cyan-700 hover:text-cyan-800">
+            Create Front Office account
+          </a>
+        </p>
       </form>
     </main>
   );

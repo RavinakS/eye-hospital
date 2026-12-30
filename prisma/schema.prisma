@@ -79,6 +79,7 @@ model User {
 
   auditLogs      AuditLog[]
   assignedVisits Visit[]    @relation("VisitDoctor")
+  signedVisits   Visit[]    @relation("VisitSigningDoctor")
 }
 
 model Patient {
@@ -105,28 +106,34 @@ model Patient {
 }
 
 model Visit {
-  id             String     @id @default(cuid())
-  patientId      String
-  patient        Patient    @relation(fields: [patientId], references: [id])
-  doctorId       String?
-  doctor         User?      @relation("VisitDoctor", fields: [doctorId], references: [id])
-  visitDate      DateTime   @db.Date
-  tokenNumber    Int
-  stage          VisitStage @default(OPTOM)
-  chiefComplaint String?
-  deletedAt      DateTime?
-  createdAt      DateTime   @default(now())
-  updatedAt      DateTime   @updatedAt
+  id                 String     @id @default(cuid())
+  patientId          String
+  patient            Patient    @relation(fields: [patientId], references: [id])
+  doctorId           String?
+  doctor             User?      @relation("VisitDoctor", fields: [doctorId], references: [id])
+  visitDate          DateTime   @db.Date
+  tokenNumber        Int
+  stage              VisitStage @default(OPTOM)
+  chiefComplaint     String?
+  consultationStatus String     @default("DRAFT")
+  signedAt           DateTime?
+  signedById         String?
+  signedBy           User?      @relation("VisitSigningDoctor", fields: [signedById], references: [id])
+  reviewDate         DateTime?  @db.Date
+  deletedAt          DateTime?
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
 
-  complaints      VisitComplaint[]
-  optometry       OptometryReading[]
-  prescriptions   Prescription[]
-  diagnoses       Diagnosis[]
-  investigations  InvestigationOrder[]
-  surgeryAdvice   SurgeryAdvice[]
-  surgeryBookings SurgeryBooking[]
-  advances        AdvanceReceipt[]
-  bills           Bill[]
+  complaints           VisitComplaint[]
+  optometry            OptometryReading[]
+  optometryExamination OptometryExamination?
+  prescriptions        Prescription[]
+  diagnoses            Diagnosis[]
+  investigations       InvestigationOrder[]
+  surgeryAdvice        SurgeryAdvice[]
+  surgeryBookings      SurgeryBooking[]
+  advances             AdvanceReceipt[]
+  bills                Bill[]
 
   @@unique([patientId, visitDate])
   @@unique([visitDate, tokenNumber])
@@ -144,39 +151,94 @@ model Complaint {
 }
 
 model VisitComplaint {
-  visitId     String
-  visit       Visit     @relation(fields: [visitId], references: [id])
-  complaintId String
-  complaint   Complaint @relation(fields: [complaintId], references: [id])
+  visitId       String
+  visit         Visit     @relation(fields: [visitId], references: [id])
+  complaintId   String
+  complaint     Complaint @relation(fields: [complaintId], references: [id])
+  durationValue Int?
+  durationUnit  String?
+  eye           EyeSite?
 
   @@id([visitId, complaintId])
 }
 
 model Allergy {
-  id        String    @id @default(cuid())
-  patientId String
-  patient   Patient   @relation(fields: [patientId], references: [id])
-  name      String
-  severity  String?
-  deletedAt DateTime?
-  createdAt DateTime  @default(now())
+  id           String    @id @default(cuid())
+  patientId    String
+  patient      Patient   @relation(fields: [patientId], references: [id])
+  name         String
+  severity     String?
+  medicineSalt String?
+  nkda         Boolean   @default(false)
+  visitId      String?
+  deletedAt    DateTime?
+  createdAt    DateTime  @default(now())
 }
 
 model OptometryReading {
-  id        String   @id @default(cuid())
-  visitId   String
-  visit     Visit    @relation(fields: [visitId], references: [id])
-  eye       EyeValue
-  sph       String?
-  cyl       String?
-  axis      Int?
-  add       String?
-  va        String?
-  iop       String?
-  notes     String?
-  createdAt DateTime @default(now())
+  id                String   @id @default(cuid())
+  visitId           String
+  visit             Visit    @relation(fields: [visitId], references: [id])
+  eye               EyeValue
+  sph               String?
+  cyl               String?
+  axis              Int?
+  add               String?
+  va                String?
+  iop               String?
+  unaidedDistance   String?
+  pinholeDistance   String?
+  glassesDistance   String?
+  bcvaDistance      String?
+  unaidedNear       String?
+  pinholeNear       String?
+  glassesNear       String?
+  bcvaNear          String?
+  nearSph           String?
+  nearCyl           String?
+  nearAxis          Int?
+  nearAdd           String?
+  nearSphCalculated Boolean  @default(false)
+  notes             String?
+  createdAt         DateTime @default(now())
 
   @@unique([visitId, eye])
+}
+
+model OptometryExamination {
+  id                 String    @id @default(cuid())
+  visitId            String    @unique
+  visit              Visit     @relation(fields: [visitId], references: [id])
+  ocularHistory      String?
+  systemicHistory    String?
+  familyHistory      String?
+  familyRelationship String?
+  nkda               Boolean   @default(false)
+  iopMethod          String?
+  reIop              Float?
+  leIop              Float?
+  reCct              Float?
+  leCct              Float?
+  reCorrectedIop     Float?
+  leCorrectedIop     Float?
+  revision           Int       @default(0)
+  lockedAt           DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  allergies OptometryDrugAllergy[]
+}
+
+model OptometryDrugAllergy {
+  id            String               @id @default(cuid())
+  examinationId String
+  examination   OptometryExamination @relation(fields: [examinationId], references: [id], onDelete: Cascade)
+  medicineId    String?
+  medicineName  String
+  medicineSalt  String?
+  severity      String?
+
+  @@unique([examinationId, medicineName])
 }
 
 model Medicine {
@@ -206,40 +268,45 @@ model Prescription {
 }
 
 model PrescriptionLine {
-  id             String       @id @default(cuid())
-  prescriptionId String
-  prescription   Prescription @relation(fields: [prescriptionId], references: [id])
-  medicineId     String
-  medicine       Medicine     @relation(fields: [medicineId], references: [id])
-  dosage         String?
-  frequency      String?
-  duration       String?
-  instructions   String?
+  id                    String       @id @default(cuid())
+  prescriptionId        String
+  prescription          Prescription @relation(fields: [prescriptionId], references: [id])
+  medicineId            String
+  medicine              Medicine     @relation(fields: [medicineId], references: [id])
+  dosage                String?
+  frequency             String?
+  duration              String?
+  instructions          String?
+  allergyOverrideReason String?
+  allergySaltSnapshot   String?
 }
 
 model Diagnosis {
-  id        String    @id @default(cuid())
-  visitId   String
-  visit     Visit     @relation(fields: [visitId], references: [id])
-  eye       EyeSite
-  name      String
-  icdCode   String?
-  primary   Boolean   @default(false)
-  deletedAt DateTime?
-  createdAt DateTime  @default(now())
+  id            String    @id @default(cuid())
+  visitId       String
+  visit         Visit     @relation(fields: [visitId], references: [id])
+  eye           EyeSite
+  name          String
+  icdCode       String?
+  primary       Boolean   @default(false)
+  clinicalNotes String?
+  deletedAt     DateTime?
+  createdAt     DateTime  @default(now())
 }
 
 model InvestigationOrder {
-  id        String    @id @default(cuid())
-  visitId   String
-  visit     Visit     @relation(fields: [visitId], references: [id])
-  serviceId String
-  service   Service   @relation(fields: [serviceId], references: [id])
-  eye       EyeValue
-  status    String    @default("ORDERED")
-  result    String?
-  deletedAt DateTime?
-  createdAt DateTime  @default(now())
+  id            String    @id @default(cuid())
+  visitId       String
+  visit         Visit     @relation(fields: [visitId], references: [id])
+  serviceId     String
+  service       Service   @relation(fields: [serviceId], references: [id])
+  eye           EyeValue
+  status        String    @default("ORDERED")
+  result        String?
+  clinicalNotes String?
+  justification String?
+  deletedAt     DateTime?
+  createdAt     DateTime  @default(now())
 }
 
 model Service {
@@ -318,6 +385,7 @@ model SurgeryAdvice {
   payor            Payor
   bedCategory      BedCategory
   notes            String?
+  priority         String         @default("ROUTINE")
   deletedAt        DateTime?
   createdAt        DateTime       @default(now())
 
