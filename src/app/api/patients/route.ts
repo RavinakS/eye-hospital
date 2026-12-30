@@ -49,21 +49,23 @@ export async function POST(request: NextRequest) {
   }
 
   const mrn = uhid;
-  const patient = await prisma.patient.create({
-    data: {
-      mrn,
-      uhid,
-      firstName: parsed.data.firstName,
-      lastName: parsed.data.lastName,
-      dob: parsed.data.dob ? new Date(`${parsed.data.dob}T00:00:00.000Z`) : null,
-      age: parsed.data.age,
-      sex: parsed.data.gender || parsed.data.sex,
-      phone: parsed.data.mobile,
-      email: parsed.data.email || null,
-      address: parsed.data.address,
-      city: parsed.data.city,
-      bloodGroup: parsed.data.bloodGroup,
-    },
+  const patient = await prisma.$transaction(async (tx) => {
+    return tx.patient.create({
+      data: {
+        mrn,
+        uhid,
+        firstName: parsed.data.firstName,
+        lastName: parsed.data.lastName,
+        dob: parsed.data.dob ? new Date(`${parsed.data.dob}T00:00:00.000Z`) : null,
+        age: parsed.data.age,
+        sex: parsed.data.gender || parsed.data.sex,
+        phone: parsed.data.mobile,
+        email: parsed.data.email || null,
+        address: parsed.data.address,
+        city: parsed.data.city,
+        bloodGroup: parsed.data.bloodGroup,
+      },
+    });
   });
   await prisma.auditLog.create({
     data: {

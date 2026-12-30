@@ -13,16 +13,18 @@ export async function nextMrn() {
 export async function searchPatients(query: string) {
   const value = query.trim();
   if (!value) return [];
+  const terms = value.split(/\s+/).filter(Boolean);
+  const textMatches = terms.flatMap((term) => [
+    { mrn: { contains: term, mode: "insensitive" as const } },
+    { uhid: { contains: term, mode: "insensitive" as const } },
+    { firstName: { contains: term, mode: "insensitive" as const } },
+    { lastName: { contains: term, mode: "insensitive" as const } },
+    { phone: { contains: term } },
+  ]);
   return prisma.patient.findMany({
     where: {
       deletedAt: null,
-      OR: [
-        { mrn: { contains: value, mode: "insensitive" } },
-        { uhid: { contains: value, mode: "insensitive" } },
-        { firstName: { contains: value, mode: "insensitive" } },
-        { lastName: { contains: value, mode: "insensitive" } },
-        { phone: { contains: value } },
-      ],
+      OR: textMatches,
     },
     take: 20,
     orderBy: { createdAt: "desc" },

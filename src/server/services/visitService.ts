@@ -1,8 +1,12 @@
 import { prisma } from "@/lib/prisma";
 
-export async function createVisit(patientId: string, chiefComplaint?: string, complaintIds?: string[]) {
-  const visitDate = new Date();
-  visitDate.setHours(0, 0, 0, 0);
+export function todayVisitDate() {
+  const now = new Date();
+  return new Date(`${now.toISOString().slice(0, 10)}T00:00:00.000Z`);
+}
+
+export async function createVisit(patientId: string, doctorId: string, chiefComplaint?: string, complaintIds?: string[]) {
+  const visitDate = todayVisitDate();
 
   return prisma.$transaction(async (tx) => {
     const existing = await tx.visit.findUnique({
@@ -14,6 +18,7 @@ export async function createVisit(patientId: string, chiefComplaint?: string, co
     const visit = await tx.visit.create({
       data: {
         patientId,
+        doctorId,
         visitDate,
         tokenNumber: token,
         chiefComplaint,

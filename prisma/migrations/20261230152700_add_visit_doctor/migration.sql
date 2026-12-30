@@ -1,0 +1,6 @@
+ALTER TABLE "Visit" ADD COLUMN "doctorId" TEXT;
+
+ALTER TABLE "Visit"
+ADD CONSTRAINT "Visit_doctorId_fkey"
+FOREIGN KEY ("doctorId") REFERENCES "User"("id")
+ON DELETE SET NULL ON UPDATE CASCADE;

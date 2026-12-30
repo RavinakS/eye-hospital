@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/server/auth/session";
 import { prisma } from "@/lib/prisma";
+import { todayVisitDate } from "@/server/services/visitService";
 
 export const instant = false;
 
@@ -8,8 +9,7 @@ export default async function DashboardPage() {
   const session = await getSession();
   if (!session) redirect("/login");
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const today = todayVisitDate();
   const [queued, todayVisits] = await Promise.all([
     prisma.visit.count({ where: { visitDate: today, stage: { not: "DONE" }, deletedAt: null } }),
     prisma.visit.count({ where: { visitDate: today, deletedAt: null } }),

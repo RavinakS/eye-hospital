@@ -77,7 +77,8 @@ model User {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
-  auditLogs AuditLog[]
+  auditLogs      AuditLog[]
+  assignedVisits Visit[]    @relation("VisitDoctor")
 }
 
 model Patient {
@@ -107,6 +108,8 @@ model Visit {
   id             String     @id @default(cuid())
   patientId      String
   patient        Patient    @relation(fields: [patientId], references: [id])
+  doctorId       String?
+  doctor         User?      @relation("VisitDoctor", fields: [doctorId], references: [id])
   visitDate      DateTime   @db.Date
   tokenNumber    Int
   stage          VisitStage @default(OPTOM)
