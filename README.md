@@ -65,3 +65,23 @@ npm run db:studio
 - `GET|POST /api/visits`
 
 Protected APIs require the HTTP-only session cookie and enforce role allowlists in server code.
+
+## Vercel deployment
+
+Configure these environment variables in Vercel:
+
+- `DATABASE_URL`: Supabase pooled PostgreSQL connection string, used by application runtime queries.
+- `DIRECT_URL`: Supabase direct PostgreSQL connection string, used by Prisma migration commands.
+- `AUTH_SECRET`: A random secret of at least 32 characters.
+- Do not set `DEMO_PASSWORD` in production.
+
+`npm install` runs `prisma generate` through `postinstall`, and `npm run build` also regenerates the Prisma Client before `next build`. Neither command modifies database schema or seeds data.
+
+Deploy migrations once, from a trusted environment:
+
+```powershell
+npx prisma migrate deploy
+npx prisma migrate status
+```
+
+Do not use `prisma db push`, `prisma migrate reset`, or `npm run db:seed` for a production deployment.
