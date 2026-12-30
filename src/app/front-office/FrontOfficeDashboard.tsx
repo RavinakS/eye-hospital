@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { StatusBadge } from "@/components/StatusBadge";
+import { LogoutButton } from "@/components/LogoutButton";
 
 type Patient = {
   id: string;
@@ -164,6 +165,7 @@ export function FrontOfficeDashboard() {
             <h1 className="mt-1 text-2xl font-bold text-slate-900">Front Office Console</h1>
           </div>
           <a href="/dashboard" className="text-sm font-semibold text-cyan-700">Dashboard</a>
+          <LogoutButton />
         </div>
       </header>
 

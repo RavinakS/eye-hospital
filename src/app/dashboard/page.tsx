@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/server/auth/session";
 import { prisma } from "@/lib/prisma";
 import { todayVisitDate } from "@/server/services/visitService";
+import { LogoutButton } from "@/components/LogoutButton";
 
 export const instant = false;
 
@@ -27,6 +28,7 @@ export default async function DashboardPage() {
             <p className="font-semibold text-slate-900">{session.name}</p>
             <p className="text-slate-500">{session.email}</p>
           </div>
+          <LogoutButton />
         </div>
       </header>
       <div className="flex">

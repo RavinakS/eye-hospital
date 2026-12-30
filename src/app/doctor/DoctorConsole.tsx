@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { StatusBadge } from "@/components/StatusBadge";
+import { LogoutButton } from "@/components/LogoutButton";
 
 type Visit = any;
 
@@ -156,6 +157,7 @@ export function DoctorConsole() {
         <div className="mx-auto flex max-w-[1500px] items-center justify-between">
           <div><p className="text-xs font-bold uppercase tracking-widest text-cyan-700">Eye Hospital EMR</p><h1 className="text-2xl font-bold">Doctor Consultation</h1></div>
           <a href="/dashboard" className="text-sm font-semibold text-cyan-700">Dashboard</a>
+          <LogoutButton />
         </div>
       </header>
 

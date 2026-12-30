@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { StatusBadge } from "@/components/StatusBadge";
+import { LogoutButton } from "@/components/LogoutButton";
 
 type Patient = { id: string; mrn: string; uhid: string | null; firstName: string; lastName: string | null; dob: string | null; age: number | null; sex: string | null; phone: string };
 type Doctor = { id: string; name: string };
@@ -235,6 +236,7 @@ export function OptometristConsole() {
         <div className="mx-auto flex max-w-[1500px] items-center justify-between">
           <div><p className="text-xs font-bold uppercase tracking-widest text-cyan-700">Eye Hospital EMR</p><h1 className="text-2xl font-bold">Optometrist Console</h1></div>
           <a href="/dashboard" className="text-sm font-semibold text-cyan-700">Dashboard</a>
+          <LogoutButton />
         </div>
       </header>
       <div className="mx-auto grid max-w-[1500px] gap-5 px-5 py-5 xl:grid-cols-[300px_1fr]">
