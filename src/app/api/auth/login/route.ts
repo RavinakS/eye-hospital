@@ -28,5 +28,10 @@ export async function POST(request: NextRequest) {
     name: user.name,
     role: user.role,
   });
-  return NextResponse.json({ user: { id: user.id, email: user.email, name: user.name, role: user.role } });
+  const response = NextResponse.json({
+    user: { id: user.id, email: user.email, name: user.name, role: user.role },
+  });
+  response.headers.set("Cache-Control", "no-store");
+  response.headers.set("Pragma", "no-cache");
+  return response;
 }

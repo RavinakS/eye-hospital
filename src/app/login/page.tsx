@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 
 export default function LoginPage() {
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -27,7 +26,12 @@ export default function LoginPage() {
     setError("");
     const response = await fetch("/api/auth/login", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      cache: "no-store",
+      headers: {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store",
+      },
       body: JSON.stringify({ email, password }),
     });
     if (!response.ok) {
@@ -39,7 +43,18 @@ export default function LoginPage() {
     setEmail("");
     setPassword("");
     setSubmitting(false);
-    router.replace("/dashboard");
+
+    const sessionResponse = await fetch("/api/auth/me", {
+      credentials: "include",
+      cache: "no-store",
+    });
+    if (!sessionResponse.ok) {
+      setError("Login succeeded, but the session could not be verified.");
+      setSubmitting(false);
+      return;
+    }
+
+    window.location.replace("/dashboard");
   }
 
   return (

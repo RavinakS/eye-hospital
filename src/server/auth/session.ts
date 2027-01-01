@@ -33,6 +33,7 @@ export async function createSession(user: SessionUser) {
     sameSite: "lax",
     path: "/",
     maxAge: 60 * 60 * 8,
+    expires: new Date(Date.now() + 8 * 60 * 60 * 1000),
   });
 }
 
