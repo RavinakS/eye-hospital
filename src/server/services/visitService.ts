@@ -1,8 +1,8 @@
 import { prisma } from "@/lib/prisma";
+import { businessDayRange } from "./dateService";
 
 export function todayVisitDate() {
-  const now = new Date();
-  return new Date(`${now.toISOString().slice(0, 10)}T00:00:00.000Z`);
+  return businessDayRange().visitDateStart;
 }
 
 export async function createVisit(patientId: string, doctorId: string, chiefComplaint?: string, complaintIds?: string[]) {

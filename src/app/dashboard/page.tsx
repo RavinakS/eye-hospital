@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/server/auth/session";
 import { todayVisitDate } from "@/server/services/visitService";
+import { businessDayRange } from "@/server/services/dateService";
 
 export const instant = false;
 
@@ -11,25 +12,34 @@ export default async function DashboardPage() {
   if (!session) redirect("/login");
 
   const today = todayVisitDate();
+  const { start, end } = businessDayRange();
   let cards: Array<{ label: string; value: number; href?: string }> = [];
   let operationalText = "";
 
   if (session.role === "FRONT_OFFICE") {
-    const [todayVisits, waiting, registrations] = await Promise.all([
+    const [todayVisits, optom, doctor, counselor, billingStage, done, registrations] = await Promise.all([
       prisma.visit.count({ where: { visitDate: today, deletedAt: null } }),
       prisma.visit.count({ where: { visitDate: today, stage: "OPTOM", deletedAt: null } }),
-      prisma.patient.count({ where: { deletedAt: null, createdAt: { gte: today } } }),
+      prisma.visit.count({ where: { visitDate: today, stage: "DOCTOR", deletedAt: null } }),
+      prisma.visit.count({ where: { visitDate: today, stage: "COUNSELOR", deletedAt: null } }),
+      prisma.visit.count({ where: { visitDate: today, stage: "BILLING", deletedAt: null } }),
+      prisma.visit.count({ where: { visitDate: today, stage: "DONE", deletedAt: null } }),
+      prisma.patient.count({ where: { deletedAt: null, createdAt: { gte: start, lt: end } } }),
     ]);
     cards = [
       { label: "Today's visits", value: todayVisits, href: "/front-office" },
-      { label: "Waiting in OPTOM", value: waiting, href: "/front-office" },
       { label: "Today's registrations", value: registrations, href: "/front-office" },
+      { label: "OPTOM", value: optom, href: "/front-office" },
+      { label: "DOCTOR", value: doctor, href: "/front-office" },
+      { label: "COUNSELOR", value: counselor, href: "/front-office" },
+      { label: "BILLING", value: billingStage, href: "/front-office" },
+      { label: "DONE", value: done, href: "/front-office" },
     ];
     operationalText = "Patient registration and today's OPD queue are ready for Front Office operations.";
   } else if (session.role === "OPTOMETRIST") {
     const [pending, completedToday] = await Promise.all([
       prisma.visit.count({ where: { stage: "OPTOM", visitDate: today, deletedAt: null } }),
-      prisma.optometryExamination.count({ where: { lockedAt: { not: null }, updatedAt: { gte: today } } }),
+      prisma.optometryExamination.count({ where: { lockedAt: { not: null, gte: start, lt: end } } }),
     ]);
     cards = [
       { label: "Pending examinations", value: pending, href: "/optometrist" },
@@ -40,7 +50,7 @@ export default async function DashboardPage() {
     const owner = { doctorId: session.id };
     const [pending, signedToday] = await Promise.all([
       prisma.visit.count({ where: { ...owner, stage: "DOCTOR", visitDate: today, deletedAt: null } }),
-      prisma.visit.count({ where: { ...owner, consultationStatus: "SIGNED", signedAt: { gte: today }, deletedAt: null } }),
+      prisma.visit.count({ where: { ...owner, consultationStatus: "SIGNED", signedAt: { gte: start, lt: end }, deletedAt: null } }),
     ]);
     cards = [
       { label: "Pending consultations", value: pending, href: "/doctor" },
@@ -58,15 +68,17 @@ export default async function DashboardPage() {
     ];
     operationalText = "Review signed surgery advice and manage pending or confirmed OT bookings.";
   } else if (session.role === "BILLING") {
-    const [pending, savedToday, advances] = await Promise.all([
-      prisma.visit.count({ where: { stage: "BILLING", deletedAt: null } }),
-      prisma.bill.count({ where: { status: "SAVED", finalizedAt: { gte: today }, deletedAt: null } }),
+    const [pending, billsToday, advancesToday, availableAdvances] = await Promise.all([
+      prisma.bill.count({ where: { status: "DRAFT", deletedAt: null } }),
+      prisma.bill.count({ where: { status: "SAVED", finalizedAt: { gte: start, lt: end }, deletedAt: null } }),
+      prisma.advanceReceipt.count({ where: { createdAt: { gte: start, lt: end }, deletedAt: null } }),
       prisma.advanceReceipt.count({ where: { status: { in: ["AVAILABLE", "PARTIALLY_USED"] }, deletedAt: null } }),
     ]);
     cards = [
       { label: "Pending bills", value: pending, href: "/billing" },
-      { label: "Saved today", value: savedToday, href: "/billing" },
-      { label: "Available advances", value: advances, href: "/billing" },
+      { label: "Bills saved today", value: billsToday, href: "/billing" },
+      { label: "Today's advances", value: advancesToday, href: "/billing" },
+      { label: "Available advances", value: availableAdvances, href: "/billing" },
     ];
     operationalText = "Billing is ready for signed visits, advance adjustments and final payment.";
   } else {

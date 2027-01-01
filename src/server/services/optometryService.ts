@@ -1,9 +1,9 @@
 import { prisma } from "@/lib/prisma";
 import type { EyeSite, EyeValue } from "@prisma/client";
+import { businessDayRange } from "./dateService";
 
 export function todayVisitDate() {
-  const now = new Date();
-  return new Date(`${now.toISOString().slice(0, 10)}T00:00:00.000Z`);
+  return businessDayRange().visitDateStart;
 }
 
 export function calculateNearSph(distanceSph?: string, add?: string) {
