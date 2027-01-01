@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { StatusBadge } from "@/components/StatusBadge";
-import { LogoutButton } from "@/components/LogoutButton";
 
 type Patient = { id: string; mrn: string; uhid: string | null; firstName: string; lastName: string | null; dob: string | null; age: number | null; sex: string | null; phone: string };
 type Doctor = { id: string; name: string };
@@ -43,6 +42,7 @@ export function OptometristConsole() {
   const [handoffMessage, setHandoffMessage] = useState("");
   const loadedVisit = useRef("");
   const autosaveRequest = useRef(0);
+  const handoffLock = useRef(false);
 
   async function refreshQueue() {
     const response = await fetch("/api/optometrist/queue");
@@ -195,7 +195,8 @@ export function OptometristConsole() {
   }, [iop]);
 
   async function handoff() {
-    if (!selected) return;
+    if (!selected || handoffLock.current) return;
+    handoffLock.current = true;
     setSaveStatus("Saving...");
     setError("");
     setHandoffMessage("");
@@ -208,11 +209,21 @@ export function OptometristConsole() {
     if (!response.ok) {
       setSaveStatus("Error");
       setError(body.error || "Handoff failed");
+      handoffLock.current = false;
       return;
     }
-    setLocked(true);
     setSaveStatus("Saved");
     setHandoffMessage("Examination completed successfully and sent to Doctor.");
+    setSelected(null);
+    setLocked(false);
+    setComplaintEntries([]);
+    setHistory({ ocularHistory: "", systemicHistory: "", familyHistory: "", familyRelationship: "" });
+    setAllergies({ nkda: false, allergies: [] });
+    setVision({ RE: {}, LE: {} });
+    setGlassRx({ RE: {}, LE: {} });
+    setIop({ iopMethod: "GAT", reIop: "", leIop: "", reCct: "", leCct: "" });
+    loadedVisit.current = "";
+    handoffLock.current = false;
     await refreshQueue();
   }
 
@@ -232,13 +243,6 @@ export function OptometristConsole() {
 
   return (
     <main className="min-h-screen bg-slate-100">
-      <header className="border-b border-slate-200 bg-white px-5 py-4">
-        <div className="mx-auto flex max-w-[1500px] items-center justify-between">
-          <div><p className="text-xs font-bold uppercase tracking-widest text-cyan-700">Eye Hospital EMR</p><h1 className="text-2xl font-bold">Optometrist Console</h1></div>
-          <a href="/dashboard" className="text-sm font-semibold text-cyan-700">Dashboard</a>
-          <LogoutButton />
-        </div>
-      </header>
       <div className="mx-auto grid max-w-[1500px] gap-5 px-5 py-5 xl:grid-cols-[300px_1fr]">
         <aside className="rounded-xl border border-slate-200 bg-white p-4">
           <div className="mb-3 flex items-center justify-between"><h2 className="font-bold">OPTOM queue</h2><span className="text-xs text-slate-500">{queue.length}</span></div>
@@ -256,6 +260,7 @@ export function OptometristConsole() {
         </aside>
 
         <section className="min-w-0 space-y-4">
+          {handoffMessage && <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{handoffMessage}</div>}
           {!selected && <div className="rounded-xl border border-slate-200 bg-white p-10 text-center text-slate-500">Select a patient from the OPTOM queue.</div>}
           {selected && (
             <>
@@ -333,8 +338,8 @@ export function OptometristConsole() {
               </fieldset>
 
               <div className="flex justify-end">
-                <button type="button" disabled={locked} onClick={handoff} className="rounded-lg bg-cyan-700 px-5 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">
-                  {locked ? "Examination completed" : "Complete Examination & Send to Doctor"}
+                <button type="button" disabled={locked || handoffLock.current} onClick={handoff} className="rounded-lg bg-cyan-700 px-5 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">
+                  {handoffLock.current ? "Completing Examination..." : locked ? "Examination completed" : "Complete Examination & Send to Doctor"}
                 </button>
               </div>
             </>

@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { StatusBadge } from "@/components/StatusBadge";
-import { LogoutButton } from "@/components/LogoutButton";
 
 type Visit = any;
 
@@ -20,6 +19,8 @@ export function DoctorConsole() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [locked, setLocked] = useState(false);
+  const [signLoading, setSignLoading] = useState(false);
+  const signLock = useRef(false);
 
   async function refreshQueue() {
     const response = await fetch("/api/doctor/queue");
@@ -133,16 +134,29 @@ export function DoctorConsole() {
   }
 
   async function signConsultation() {
-    if (!consultation) return;
+    if (!consultation || signLock.current) return;
+    signLock.current = true;
+    setSignLoading(true);
     setError("");
     setSuccess("");
     try {
       const result = await postJson("/api/doctor/sign", { visitId: consultation.id });
-      setLocked(true);
       setSuccess(`Consultation signed. Patient routed to ${result.nextStage}.`);
-      await loadConsultation(consultation.id);
+      setConsultation(null);
+      setSelectedId("");
+      setLocked(false);
+      setDiagnosis({ name: "", eye: "BE", clinicalNotes: "", primary: true });
+      setPrescription({ medicineId: "", dosage: "", frequency: "", duration: "", instructions: "", allergyOverrideReason: "" });
+      setInvestigation({ serviceId: "", eye: "BE", clinicalNotes: "", justification: "" });
+      setAdvice({ surgeryPackageId: "", eye: "BE", priority: "ROUTINE", clinicalNotes: "", anaesthesiaType: "LOCAL", payor: "SELF", bedCategory: "GENERAL" });
+      setReviewDate("");
       await refreshQueue();
-    } catch (caught) { setError(caught instanceof Error ? caught.message : "Could not sign consultation"); }
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Could not sign consultation");
+    } finally {
+      signLock.current = false;
+      setSignLoading(false);
+    }
   }
 
   function printPrescription() {
@@ -153,13 +167,6 @@ export function DoctorConsole() {
 
   return (
     <main className="min-h-screen bg-slate-100 print:bg-white">
-      <header className="border-b border-slate-200 bg-white px-5 py-4 print:hidden">
-        <div className="mx-auto flex max-w-[1500px] items-center justify-between">
-          <div><p className="text-xs font-bold uppercase tracking-widest text-cyan-700">Eye Hospital EMR</p><h1 className="text-2xl font-bold">Doctor Consultation</h1></div>
-          <a href="/dashboard" className="text-sm font-semibold text-cyan-700">Dashboard</a>
-          <LogoutButton />
-        </div>
-      </header>
 
       <div className="mx-auto grid max-w-[1500px] gap-5 px-5 py-5 lg:grid-cols-[280px_1fr] print:block print:p-0">
         <aside className="rounded-xl border border-slate-200 bg-white p-4 print:hidden">
@@ -234,7 +241,7 @@ export function DoctorConsole() {
                 </article>
               </fieldset>
 
-              <div className="flex justify-end gap-2 print:hidden"><button type="button" onClick={printPrescription} className="rounded-lg border border-slate-300 bg-white px-4 py-3 font-semibold">Print Prescription</button><button type="button" disabled={locked} onClick={signConsultation} className="rounded-lg bg-cyan-700 px-5 py-3 font-semibold text-white disabled:opacity-50">Sign Consultation</button></div>
+              <div className="flex justify-end gap-2 print:hidden"><button type="button" onClick={printPrescription} className="rounded-lg border border-slate-300 bg-white px-4 py-3 font-semibold">Print Prescription</button><button type="button" disabled={locked || signLoading} onClick={signConsultation} className="rounded-lg bg-cyan-700 px-5 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">{signLoading ? "Signing Consultation..." : "Sign Consultation"}</button></div>
 
               <article className="hidden rounded border bg-white p-8 print:block">
                 <h2 className="text-center text-xl font-bold">Eye Hospital EMR</h2>

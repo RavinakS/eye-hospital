@@ -8,9 +8,15 @@ export function LogoutButton() {
   const [loading, setLoading] = useState(false);
 
   async function logout() {
+    if (loading) return;
     setLoading(true);
     try {
-      await fetch("/api/auth/logout", { method: "POST" });
+      await fetch("/api/auth/logout", {
+        method: "POST",
+        cache: "no-store",
+        headers: { "Cache-Control": "no-store" },
+      });
+      window.sessionStorage.clear();
       router.replace("/login");
       router.refresh();
     } finally {

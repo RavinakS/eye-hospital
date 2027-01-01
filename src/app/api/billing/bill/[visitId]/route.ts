@@ -145,7 +145,21 @@ export async function POST(
 
   let bill;
   try {
+  if (parsed.data.idempotencyKey) {
+    const repeated = await prisma.bill.findUnique({
+      where: { idempotencyKey: parsed.data.idempotencyKey },
+      include: { lines: true, payments: true },
+    });
+    if (repeated) return NextResponse.json({ bill: repeated, reused: true }, { status: 200 });
+  }
   bill = await prisma.$transaction(async (tx) => {
+    if (parsed.data.idempotencyKey) {
+      const repeatedInside = await tx.bill.findUnique({
+        where: { idempotencyKey: parsed.data.idempotencyKey },
+        include: { lines: true, payments: true },
+      });
+      if (repeatedInside) return repeatedInside;
+    }
     const visit = await tx.visit.findUnique({ where: { id: visitId } });
     if (!visit || visit.deletedAt) throw new Error("VISIT_NOT_FOUND");
     if (visit.stage !== "BILLING" && visit.stage !== "DONE") throw new Error("VISIT_NOT_READY");
@@ -167,7 +181,7 @@ export async function POST(
       await tx.billLine.deleteMany({ where: { billId: existing.id } });
       await tx.bill.update({
         where: { id: existing.id },
-        data: { subtotalPaise: calculation.subtotal, discountPaise: calculation.discount, totalPaise: calculation.total, taxPaise: 0 },
+        data: { subtotalPaise: calculation.subtotal, discountPaise: calculation.discount, totalPaise: calculation.total, taxPaise: 0, idempotencyKey: parsed.data.idempotencyKey },
       });
       await tx.billLine.createMany({ data: calculation.lines.map((line) => ({ billId: existing!.id, billedAt: new Date(), ...line })) });
       await tx.auditLog.create({
@@ -184,6 +198,7 @@ export async function POST(
         discountPaise: calculation.discount,
         taxPaise: 0,
         totalPaise: calculation.total,
+        idempotencyKey: parsed.data.idempotencyKey,
       },
     });
     await tx.billLine.createMany({ data: calculation.lines.map((line) => ({ billId: created.id, billedAt: new Date(), ...line })) });

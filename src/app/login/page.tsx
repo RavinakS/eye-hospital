@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -9,6 +9,17 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  function resetForm() {
+    setEmail("");
+    setPassword("");
+    setError("");
+    setSubmitting(false);
+  }
+
+  useEffect(() => {
+    resetForm();
+  }, []);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -25,6 +36,9 @@ export default function LoginPage() {
       setSubmitting(false);
       return;
     }
+    setEmail("");
+    setPassword("");
+    setSubmitting(false);
     router.replace("/dashboard");
   }
 
@@ -40,6 +54,7 @@ export default function LoginPage() {
           Email
           <input
             type="email"
+            autoComplete="off"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-cyan-600"
@@ -50,6 +65,7 @@ export default function LoginPage() {
           Password
           <input
             type="password"
+            autoComplete="new-password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-cyan-600"

@@ -27,7 +27,24 @@ export async function POST(request: NextRequest) {
   const parsed = advanceReceiptSchema.safeParse(await request.json());
   if (!parsed.success) return NextResponse.json({ error: "Invalid advance receipt", issues: parsed.error.flatten() }, { status: 400 });
 
+  if (parsed.data.idempotencyKey) {
+    const existing = await prisma.advanceReceipt.findUnique({
+      where: { idempotencyKey: parsed.data.idempotencyKey },
+    });
+    if (existing && !existing.deletedAt) {
+      return NextResponse.json({ receipt: existing, reused: true }, { status: 200 });
+    }
+  }
+
+  try {
   const receipt = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "AdvanceSequence" WHERE "id" = 'AR/26-27' FOR UPDATE`;
+    if (parsed.data.idempotencyKey) {
+      const repeatedInside = await tx.advanceReceipt.findUnique({
+        where: { idempotencyKey: parsed.data.idempotencyKey },
+      });
+      if (repeatedInside) return repeatedInside;
+    }
     const receiptNumber = await nextGaplessNumber("ADVANCE", tx);
     const saved = await tx.advanceReceipt.create({
       data: {
@@ -38,6 +55,7 @@ export async function POST(request: NextRequest) {
         payor: parsed.data.payor,
         mode: parsed.data.mode,
         status: "AVAILABLE",
+        idempotencyKey: parsed.data.idempotencyKey,
       },
     });
     await tx.auditLog.create({
@@ -55,4 +73,13 @@ export async function POST(request: NextRequest) {
     });
   }, { maxWait: 10000, timeout: 15000 });
   return NextResponse.json({ receipt }, { status: 201 });
+  } catch (error) {
+    if (parsed.data.idempotencyKey && typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
+      const repeated = await prisma.advanceReceipt.findUnique({
+        where: { idempotencyKey: parsed.data.idempotencyKey },
+      });
+      if (repeated) return NextResponse.json({ receipt: repeated, reused: true }, { status: 200 });
+    }
+    throw error;
+  }
 }

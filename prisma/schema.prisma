@@ -435,34 +435,36 @@ model SurgeryBooking {
 }
 
 model AdvanceReceipt {
-  id            String              @id @default(cuid())
-  visitId       String?
-  visit         Visit?              @relation(fields: [visitId], references: [id])
-  receiptNumber String?             @unique
-  patientName   String
-  amountPaise   Int
-  balancePaise  Int                 @default(0)
-  payor         Payor
-  mode          PaymentMode
-  status        String              @default("AVAILABLE")
-  deletedAt     DateTime?
-  createdAt     DateTime            @default(now())
-  adjustments   AdvanceAdjustment[]
+  id             String              @id @default(cuid())
+  visitId        String?
+  visit          Visit?              @relation(fields: [visitId], references: [id])
+  receiptNumber  String?             @unique
+  idempotencyKey String?             @unique
+  patientName    String
+  amountPaise    Int
+  balancePaise   Int                 @default(0)
+  payor          Payor
+  mode           PaymentMode
+  status         String              @default("AVAILABLE")
+  deletedAt      DateTime?
+  createdAt      DateTime            @default(now())
+  adjustments    AdvanceAdjustment[]
 }
 
 model Bill {
-  id            String     @id @default(cuid())
-  visitId       String
-  visit         Visit      @relation(fields: [visitId], references: [id])
-  billNumber    String?    @unique
-  status        BillStatus @default(DRAFT)
-  subtotalPaise Int        @default(0)
-  discountPaise Int        @default(0)
-  taxPaise      Int        @default(0)
-  totalPaise    Int        @default(0)
-  deletedAt     DateTime?
-  createdAt     DateTime   @default(now())
-  finalizedAt   DateTime?
+  id             String     @id @default(cuid())
+  visitId        String
+  visit          Visit      @relation(fields: [visitId], references: [id])
+  billNumber     String?    @unique
+  idempotencyKey String?    @unique
+  status         BillStatus @default(DRAFT)
+  subtotalPaise  Int        @default(0)
+  discountPaise  Int        @default(0)
+  taxPaise       Int        @default(0)
+  totalPaise     Int        @default(0)
+  deletedAt      DateTime?
+  createdAt      DateTime   @default(now())
+  finalizedAt    DateTime?
 
   lines              BillLine[]
   payments           Payment[]

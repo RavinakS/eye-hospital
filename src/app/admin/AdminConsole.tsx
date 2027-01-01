@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { LogoutButton } from "@/components/LogoutButton";
 
 export function AdminConsole() {
   const [tab, setTab] = useState<"services" | "rates" | "complaints" | "medicines" | "packages" | "lookups">("services");
@@ -131,12 +130,6 @@ export function AdminConsole() {
 
   return (
     <main className="min-h-screen bg-slate-100">
-      <header className="border-b border-slate-200 bg-white px-5 py-4">
-        <div className="mx-auto flex max-w-[1500px] items-center justify-between">
-          <div><p className="text-xs font-bold uppercase tracking-widest text-cyan-700">Eye Hospital EMR</p><h1 className="text-2xl font-bold">Admin Console</h1></div>
-          <div className="flex gap-3"><a href="/dashboard" className="self-center text-sm font-semibold text-cyan-700">Dashboard</a><LogoutButton /></div>
-        </div>
-      </header>
       <div className="mx-auto max-w-[1500px] px-5 py-5">
         <nav className="mb-5 flex flex-wrap gap-2">
           {([

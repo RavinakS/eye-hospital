@@ -12,7 +12,24 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) return NextResponse.json({ error: "Invalid saved bill", issues: parsed.error.flatten() }, { status: 400 });
 
   try {
+    if (parsed.data.idempotencyKey) {
+      const repeated = await prisma.bill.findUnique({
+        where: { idempotencyKey: parsed.data.idempotencyKey },
+        include: { lines: true, payments: true, advanceAdjustments: true },
+      });
+      if (repeated && repeated.status === "SAVED") {
+        return NextResponse.json({ bill: repeated, reused: true }, { status: 200 });
+      }
+    }
     const saved = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "BillingSequence" WHERE "id" = 'OP/26-27' FOR UPDATE`;
+      if (parsed.data.idempotencyKey) {
+        const repeatedInside = await tx.bill.findUnique({
+          where: { idempotencyKey: parsed.data.idempotencyKey },
+          include: { lines: true, payments: true, advanceAdjustments: true },
+        });
+        if (repeatedInside) return repeatedInside;
+      }
       const bill = await tx.bill.findUnique({
         where: { id: parsed.data.billId },
         include: { payments: true, lines: true, advanceAdjustments: true, visit: true },
@@ -50,6 +67,7 @@ export async function POST(request: NextRequest) {
           status: "SAVED",
           billNumber,
           finalizedAt: new Date(),
+          idempotencyKey: parsed.data.idempotencyKey,
         },
       });
 
@@ -130,6 +148,13 @@ export async function POST(request: NextRequest) {
     }, { maxWait: 10000, timeout: 15000 });
     return NextResponse.json({ bill: saved }, { status: 200 });
   } catch (error) {
+    if (parsed.data.idempotencyKey && typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
+      const repeated = await prisma.bill.findUnique({
+        where: { idempotencyKey: parsed.data.idempotencyKey },
+        include: { lines: true, payments: true, advanceAdjustments: true },
+      });
+      if (repeated) return NextResponse.json({ bill: repeated, reused: true }, { status: 200 });
+    }
     const message = error instanceof Error ? error.message : "Could not save bill";
     const status = [
       "SAVED_BILL_IMMUTABLE",

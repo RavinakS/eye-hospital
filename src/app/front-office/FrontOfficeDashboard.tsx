@@ -2,7 +2,6 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { StatusBadge } from "@/components/StatusBadge";
-import { LogoutButton } from "@/components/LogoutButton";
 
 type Patient = {
   id: string;
@@ -157,18 +156,7 @@ export function FrontOfficeDashboard() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-100">
-      <header className="border-b border-slate-200 bg-white px-5 py-4">
-        <div className="mx-auto flex max-w-[1500px] items-center justify-between">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-cyan-700">Eye Hospital EMR</p>
-            <h1 className="mt-1 text-2xl font-bold text-slate-900">Front Office Console</h1>
-          </div>
-          <a href="/dashboard" className="text-sm font-semibold text-cyan-700">Dashboard</a>
-          <LogoutButton />
-        </div>
-      </header>
-
+    <main className="min-h-screen bg-slate-100 pt-0">
       <div className="mx-auto grid max-w-[1500px] gap-5 px-5 py-5 xl:grid-cols-[330px_1fr]">
         <aside className="space-y-5">
           <form onSubmit={registerPatient} className="rounded-xl border border-slate-200 bg-white p-5">

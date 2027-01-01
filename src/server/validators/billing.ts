@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 export const advanceReceiptSchema = z.object({
+  idempotencyKey: z.string().trim().min(1).max(100).optional(),
   visitId: z.string().cuid().optional(),
   patientName: z.string().trim().min(1).max(160),
   amountPaise: z.number().int().positive(),
@@ -10,6 +11,7 @@ export const advanceReceiptSchema = z.object({
 });
 
 export const billDraftSchema = z.object({
+  idempotencyKey: z.string().trim().min(1).max(100).optional(),
   billId: z.string().cuid().optional(),
   discountPct: z.number().int().min(0).max(100).optional(),
   includedServiceIds: z.array(z.string().cuid()).max(30).optional(),
@@ -18,6 +20,7 @@ export const billDraftSchema = z.object({
 });
 
 export const billSaveSchema = z.object({
+  idempotencyKey: z.string().trim().min(1).max(100).optional(),
   billId: z.string().cuid(),
   advanceReceiptId: z.string().cuid().optional(),
   advanceAmountPaise: z.number().int().min(0).optional(),
